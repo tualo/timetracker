@@ -153,7 +153,7 @@ Ext.define('Tualo.timetracker.lazy.Panel', {
                         disabled: "{!canEdit}",
                         store: '{tualo_job}'
                     },
-                    xtype: "linkedcombobox_tualo_job_id",
+                    xtype: "combobox_view_tualo_job_timetracker_id",
 
                 },
                 {
