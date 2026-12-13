@@ -8,6 +8,9 @@ Ext.define('Tualo.timetracker.lazy.controller.Panel', {
     onBoxReady: function () {
         console.log('Tualo.timetracker.lazy.controller.Panel', 'onBoxReady');
         let me = this;
+        me.mon(me.lookupReference('job').getStore(), 'load', me.updateCalculationField, me);
+        me.mon(me.lookupReference('calculation').getStore(), 'load', me.updateCalculationField, me);
+        me.getViewModel().bind(['{record}', '{record.job_id}', '{hasRecord}'], me.updateCalculationField, me);
         /*
         if (!me.keyMap) {
             me.keyMap = new Ext.util.KeyMap({
@@ -186,6 +189,66 @@ Ext.define('Tualo.timetracker.lazy.controller.Panel', {
         store.getProxy().setExtraParams(extraParams);
 
         console.log('onJobBeforeLoad beforeload', operation);
+    },
+    findCalculation: function (record, id) {
+        let calculation = !Ext.isEmpty(id) && this.lookupReference('calculation').getStore().getById(id);
+        return calculation && calculation.get('job_id') === record.get('job_id') ? calculation : null;
+    },
+    applyCalculationRule: function (record, job) {
+        let jobId = record.get('job_id'),
+            count = job ? Number(job.get('calculation_count') ?? NaN) : NaN;
+
+        if (Ext.isEmpty(jobId) || count === 0) {
+            record.set('calculation_id', null);
+        } else if (count === 1 && !Ext.isEmpty(job.get('calculation_id'))) {
+            record.set('calculation_id', job.get('calculation_id'));
+        } else if (count > 1) {
+            let store = this.lookupReference('calculation').getStore();
+            if (!store.isLoaded()) {
+                return 'Die Kalkulationen konnten noch nicht geladen werden.';
+            }
+            if (!this.findCalculation(record, record.get('calculation_id'))) {
+                record.set('calculation_id', null);
+                return 'Bitte wählen Sie für jeden Eintrag mit mehreren Kalkulationen eine passende Kalkulation aus.';
+            }
+        // Closed jobs are not in the dropdown; preserve their existing assignments.
+        } else if (job || !this.lookupReference('job').getStore().isLoaded() ||
+            record.phantom || record.isModified('job_id')) {
+            return 'Die Kalkulationen für den gewählten Job konnten nicht ermittelt werden.';
+        }
+        return null;
+    },
+    updateCalculationField: function () {
+        let vm = this.getViewModel(),
+            record = vm.get('hasRecord') && vm.get('record'),
+            jobId = record && record.get('job_id'),
+            job = jobId && this.lookupReference('job').getStore().getById(jobId),
+            field = this.lookupReference('calculation'),
+            visible = !!job && Number(job.get('calculation_count')) > 1;
+
+        this.updatingCalculation = true;
+        try {
+            if (record) {
+                this.applyCalculationRule(record, job);
+            }
+            field.getStore().getFilters().add({
+                id: 'timetracker-job',
+                filterFn: calculation => visible && calculation.get('job_id') === jobId
+            });
+            field.setHidden(!visible);
+            field.setDisabled(!visible);
+            field.setValue(visible ? this.findCalculation(record, record.get('calculation_id')) : null);
+        } finally {
+            this.updatingCalculation = false;
+        }
+    },
+    onCalculationChange: function (field, value) {
+        let vm = this.getViewModel(),
+            record = vm.get('hasRecord') && vm.get('record');
+        if (!this.updatingCalculation && !field.isHidden() && record) {
+            let calculation = this.findCalculation(record, value);
+            record.set('calculation_id', calculation ? calculation.getId() : null);
+        }
     },
     onHourChange: function (mex, nv, ov) {
         console.log('Tualo.timetracker.lazy.controller.Panel', 'onHourChange', mex, nv, ov);
@@ -413,9 +476,26 @@ Ext.define('Tualo.timetracker.lazy.controller.Panel', {
             vm = me.getViewModel(),
             view = me.getView(),
             grid = view.down('dslist_zeiterfassung'),
-            store = vm.getStore('zeiterfassung'),
-            record = vm.get('record');
+            store = vm.getStore('zeiterfassung');
         view.getForm().getValues();
+        vm.notify();
+
+        let record = vm.get('record'),
+            jobStore = me.lookupReference('job').getStore(),
+            pending = new Set(store.getNewRecords().concat(store.getUpdatedRecords()));
+        if (record && vm.get('hasRecord')) {
+            pending.add(record);
+        }
+        for (let entry of pending) {
+            let error = me.applyCalculationRule(entry, jobStore.getById(entry.get('job_id')));
+            if (error) {
+                if (entry !== record) {
+                    grid.setSelection(entry);
+                }
+                Ext.Msg.alert('Fehler', error);
+                return;
+            }
+        }
 
         view.setLoading(true);
 
