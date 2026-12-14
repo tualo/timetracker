@@ -12,18 +12,21 @@ Das Paket läuft in einer bestehenden Tualo-Office-Installation mit PHP, MariaDB
    composer require tualo/timetracker
    ```
 
-2. Die SQL-Definitionen in der Mandantendatenbank einspielen:
-   - [zeiterfassung.sql](src/sql/zeiterfassung.sql) für die Zeiterfassung, die Mitarbeiter-Tabelle und die DS-Metadaten.
-   - [mitarbeiter_ersatz.sql](src/sql/mitarbeiter_ersatz.sql) und [view_readtable_mitarbeiter.sql](src/sql/view_readtable_mitarbeiter.sql) für die Mitarbeiterzuordnung und -anzeige.
-   - [view_tualo_job_timetracker.sql](src/sql/view_tualo_job_timetracker.sql), danach [view_tualo_job_calculation_timetracker.sql](src/sql/view_tualo_job_calculation_timetracker.sql) für die Job- und Kalkulationsauswahl.
-3. Die generierten DS- und Ext-JS-Klassen der Anwendung aktualisieren. Die verwendeten Rollen benötigen Leserechte für beide Auswahl-Views sowie die passenden Lese-, Anlage- und Schreibrechte für die Zeiterfassung.
+2. Die SQL-Installation aus dem Tualo-Office-Projektordner ausführen (`<mandant>` durch die Mandanten-ID ersetzen):
+
+   ```sh
+   ./tm install-sql-timetracker --client <mandant>
+   ```
+
+   Der Befehl installiert bzw. aktualisiert Tabellen, Views und DS-Metadaten und bricht beim ersten SQL-Fehler ab. Bereits ausgeführte SQL-Anweisungen werden dabei nicht zurückgerollt. Der [Altimport](src/sql/zeiterfassung-1.sql) wird nicht ausgeführt.
+3. Die generierten DS- und Ext-JS-Klassen der Anwendung aktualisieren. Wenn der Ext-JS-Compiler konfiguriert ist, geht das mit `./tm compile --client <mandant>`. Die verwendeten Rollen benötigen Leserechte für beide Auswahl-Views sowie die passenden Lese-, Anlage- und Schreibrechte für die Zeiterfassung.
 4. Den Benutzer-Login über `mitarbeiter.user_login` einem Mitarbeiter zuordnen. Gibt es keine direkte Zuordnung, kann `mitarbeiter_ersatz` als Ersatzzuordnung dienen.
 
 ## Bedienung
 
 1. Mitarbeiter und Tag auswählen.
 2. Über **+** einen Eintrag anlegen oder einen vorhandenen Eintrag in der Tagesliste auswählen.
-3. Job und Leistungsart wählen. Start und Ende oder die Dauer im Format `hh:mm` eingeben.
+3. Job und Leistungsart wählen. Die Jobsuche schlägt ab dem ersten Zeichen passende Jobnummern vor und ergänzt den ersten Treffer. Start und Ende oder die Dauer im Format `hh:mm` eingeben.
 4. Über **Speichern** oder `Strg+S` beziehungsweise `⌘S` speichern.
 
 ### Kalkulation auswählen

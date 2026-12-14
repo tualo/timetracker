@@ -44,9 +44,10 @@ Ext.define('Tualo.timetracker.lazy.models.Panel', {
         },
 
         tualo_job: {
-            type: 'tualo_job_store',
+            type: 'view_tualo_job_timetracker_store',
             autoLoad: true,
             autoSync: false,
+            remoteFilter: false,
             pageSize: 100000,
             listeners: {
                 beforeload: 'onJobBeforeLoad'

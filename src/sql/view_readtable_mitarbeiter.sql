@@ -1,3 +1,5 @@
+DELIMITER ;
+
 CREATE OR REPLACE VIEW `view_readtable_mitarbeiter` AS
 select
     `mitarbeiter`.`id` AS `id`,

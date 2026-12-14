@@ -150,10 +150,12 @@ Ext.define('Tualo.timetracker.lazy.Panel', {
                     fieldLabel: "Job",
                     reference: 'job',
                     queryMode: 'local',
+                    typeAhead: true,
+                    minChars: 1,
                     bind: {
                         value: "{record.job_id}",
                         disabled: "{!canEdit}",
-                        // store: '{tualo_job}'
+                        store: '{tualo_job}'
                     },
                     xtype: "combobox_view_tualo_job_timetracker_id",
 

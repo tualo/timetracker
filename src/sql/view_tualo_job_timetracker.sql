@@ -1,7 +1,9 @@
+DELIMITER ;
+
 alter table report_states 
 add if not exists `is_open` tinyint(1) DEFAULT 0;
 
-update report_states set is_open=0 where is_open is null and id in (1,4);
+update report_states set is_open=1 where   id in (1,4);
 
 create or replace view view_tualo_job_timetracker as 
 with calculation as (

@@ -190,13 +190,20 @@ Ext.define('Tualo.timetracker.lazy.controller.Panel', {
 
         console.log('onJobBeforeLoad beforeload', operation);
     },
+    findJob: function (jobId) {
+        if (Ext.isEmpty(jobId)) {
+            return null;
+        }
+        let data = this.lookupReference('job').getStore().getData();
+        return (data.getSource() || data).findBy(job => job.get('id') === jobId);
+    },
     findCalculation: function (record, id) {
         let calculation = !Ext.isEmpty(id) && this.lookupReference('calculation').getStore().getById(id);
         return calculation && calculation.get('job_id') === record.get('job_id') ? calculation : null;
     },
     applyCalculationRule: function (record, job) {
         let jobId = record.get('job_id'),
-            count = job ? Number(job.get('calculation_count') ?? NaN) : NaN;
+            count = job ? Number(job.get('calculation_count')) : NaN;
 
         if (Ext.isEmpty(jobId) || count === 0) {
             record.set('calculation_id', null);
@@ -222,7 +229,7 @@ Ext.define('Tualo.timetracker.lazy.controller.Panel', {
         let vm = this.getViewModel(),
             record = vm.get('hasRecord') && vm.get('record'),
             jobId = record && record.get('job_id'),
-            job = jobId && this.lookupReference('job').getStore().getById(jobId),
+            job = record && this.findJob(jobId),
             field = this.lookupReference('calculation'),
             visible = !!job && Number(job.get('calculation_count')) > 1;
 
@@ -481,13 +488,12 @@ Ext.define('Tualo.timetracker.lazy.controller.Panel', {
         vm.notify();
 
         let record = vm.get('record'),
-            jobStore = me.lookupReference('job').getStore(),
             pending = new Set(store.getNewRecords().concat(store.getUpdatedRecords()));
         if (record && vm.get('hasRecord')) {
             pending.add(record);
         }
         for (let entry of pending) {
-            let error = me.applyCalculationRule(entry, jobStore.getById(entry.get('job_id')));
+            let error = me.applyCalculationRule(entry, me.findJob(entry.get('job_id')));
             if (error) {
                 if (entry !== record) {
                     grid.setSelection(entry);
