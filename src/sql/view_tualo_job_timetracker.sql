@@ -1,5 +1,16 @@
 DELIMITER ;
 
+
+CREATE OR REPLACE VIEW `view_artikelgruppen_ze` AS
+select
+    `artikelgruppen`.`gruppen_id` AS `gruppen_id`,
+    concat(`artikelgruppen`.kurztext, ' - ', `artikelgruppen`.`gruppe`) AS `gruppe`
+from
+    `artikelgruppen`
+where
+    `artikelgruppen`.`use_in_time_entry` = 1;
+
+
 alter table report_states 
 add if not exists `is_open` tinyint(1) DEFAULT 0;
 
